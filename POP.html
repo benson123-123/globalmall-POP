@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>海報產生器</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+    background: #F5F5F0;
+    color: #222;
+    margin: 0;
+    padding: 24px 16px;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 32px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 8px; }
+  .subtitle { color: #888; font-size: 14px; margin: 0 0 28px; }
+  .step { margin-bottom: 22px; }
+  .step-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .step-num {
+    background: #E6F1FB; color: #185FA5;
+    font-size: 12px; font-weight: 600;
+    padding: 2px 9px; border-radius: 10px;
+  }
+  .step-label { font-size: 14px; font-weight: 500; }
+  input[type="text"], input[type="file"] {
+    font-size: 14px; padding: 8px 10px;
+    border: 1px solid #DDD; border-radius: 6px;
+    background: #FFF; font-family: inherit;
+  }
+  input[type="text"] { width: 100%; }
+  input[type="file"] { font-size: 13px; }
+  button {
+    font-family: inherit; font-size: 14px;
+    padding: 8px 16px; border: 1px solid #CCC;
+    border-radius: 6px; background: #FFF;
+    cursor: pointer; transition: all 0.15s;
+  }
+  button:hover { background: #F5F5F5; }
+  button:active { transform: scale(0.98); }
+  button.primary {
+    background: #1B3A6B; color: #FFF;
+    border-color: #1B3A6B; font-weight: 500;
+  }
+  button.primary:hover { background: #15315A; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .hint { font-size: 12px; color: #999; margin-top: 4px; word-break: break-all; }
+  .radio-group { display: flex; gap: 20px; align-items: center; font-size: 14px; }
+  .radio-group label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .actions {
+    display: flex; gap: 10px; margin-bottom: 16px;
+    flex-wrap: wrap; padding-top: 8px; border-top: 1px solid #EEE;
+  }
+  #status { font-size: 13px; color: #666; margin-bottom: 16px; min-height: 18px; word-break: break-word; }
+  #status.error { color: #D11F2F; }
+  #status.success { color: #1D9E75; }
+  #gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .poster-card {
+    background: #F8F8F4; border-radius: 8px; padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .poster-card canvas { width: 100%; height: auto; border-radius: 4px; background: #FFF; }
+  .poster-name { font-size: 12px; color: #666; text-align: center; }
+  .row-2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>商品海報產生器</h1>
+  <p class="subtitle">上傳橫幅、LOGO、商品圖、頁尾與 Excel 價目表，自動套用範本輸出海報</p>
+
+  <div class="step">
+    <div class="step-header">
+      <span class="step-num">1</span>
+      <span class="step-label">上傳橫幅圖（整批共用，例：HAPPY MOTHER'S DAY）</span>
+    </div>
+    <input type="file" id="bannerFile" accept="image/*" />
+    <div class="hint" id="bannerName"></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <span class="step-num">2</span>
+      <span class="step-label">上傳品牌 LOGO（可多張，依 Excel 內「LOGO 檔名」欄對應）</span>
+    </div>
+    <input type="file" id="logoFiles" accept="image/*" multiple />
+    <div class="hint" id="logoNames"></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <span class="step-num">3</span>
+      <span class="step-label">上傳商品圖（可一次選多張，依檔名排序對應 Excel 列順序）</span>
+    </div>
+    <input type="file" id="productFiles" accept="image/*" multiple />
+    <div class="hint" id="productNames"></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <span class="step-num">4</span>
+      <span class="step-label">上傳頁尾圖（整批共用，例：Global Mall LOGO）</span>
+    </div>
+    <input type="file" id="footerFile" accept="image/*" />
+    <div class="hint" id="footerName"></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <span class="step-num">5</span>
+      <span class="step-label">上傳 Excel（欄位：品名、原價、特價、LOGO 檔名）</span>
+    </div>
+    <div class="row-2">
+      <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" />
+      <button id="downloadTemplateBtn" type="button" style="font-size:12px;">下載 Excel 範本</button>
+    </div>
+    <div class="hint" id="excelStatus"></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <span class="step-num">6</span>
+      <span class="step-label">輸出格式</span>
+    </div>
+    <div class="radio-group">
+      <label><input type="radio" name="outFmt" value="png" checked /> PNG（圖片，每張一個檔）</label>
+      <label><input type="radio" name="outFmt" value="pptx" /> PPT（一個檔，每張一頁，可編輯）</label>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="generateBtn" type="button" class="primary">產生海報預覽</button>
+    <button id="downloadAllBtn" type="button" disabled>下載全部</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="gallery"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.min.js"></script>
+<script>
+(function(){
+  // ============ 海報尺寸（直式 A4）============
+  const SLIDE_W_IN = 8.27;
+  const SLIDE_H_IN = 11.69;
+  const DPI = 96;
+  const W = Math.round(SLIDE_W_IN * DPI); // 794
+  const H = Math.round(SLIDE_H_IN * DPI); // 1122
+
+  // ============ 字體大小（pt）============
+  const FONT_PRODUCT_NAME_PT = 66;   // 品名
+  const FONT_ORIGINAL_PT     = 40;   // 原價
+  const FONT_SALE_PT         = 80;   // 特價
+  const PT_TO_PX = DPI / 72;
+
+  // ============ 版面（用比例，canvas 與 pptx 共用）============
+  // 重新分配：橫幅 / LOGO / 商品 / 文字三行 / 頁尾
+  // 文字三行間距留得寬一點（66/40/80 比較大）
+  const LAYOUT = {
+    banner:   { x:0,    y:0,     w:1.0,  h:0.13  },  // 橫幅 0~13%
+    logo:     { x:0.2,  y:0.15,  w:0.6,  h:0.07  },  // LOGO 15~22%
+    product:  { x:0.1,  y:0.24,  w:0.8,  h:0.32  },  // 商品 24~56%
+    name:     { x:0.05, y:0.59,  w:0.9,  h:0.085 },  // 品名 66pt 59~67.5%
+    original: { x:0.05, y:0.70,  w:0.9,  h:0.06  },  // 原價 40pt 70~76%
+    sale:     { x:0.05, y:0.79,  w:0.9,  h:0.105 },  // 特價 80pt 79~89.5%
+    footer:   { x:0.25, y:0.93,  w:0.5,  h:0.05  },  // 頁尾 93~98%
+  };
+
+  const state = { banner:null, footer:null, logos:{}, products:[], rows:[] };
+  const $ = id => document.getElementById(id);
+
+  function loadImage(file){
+    return new Promise((resolve,reject)=>{
+      const r = new FileReader();
+      r.onload = e => {
+        const img = new Image();
+        img.onload = () => resolve({
+          name: file.name,
+          img,
+          dataUrl: e.target.result,
+          width: img.naturalWidth,
+          height: img.naturalHeight
+        });
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  const stemOf = name => String(name).replace(/\.[^.]+$/, '').trim().toLowerCase();
+
+  $('bannerFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; if(!f) return;
+    state.banner = await loadImage(f);
+    $('bannerName').textContent = '✓ ' + f.name;
+  });
+
+  $('footerFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; if(!f) return;
+    state.footer = await loadImage(f);
+    $('footerName').textContent = '✓ ' + f.name;
+  });
+
+  $('logoFiles').addEventListener('change', async e => {
+    const files = [...e.target.files];
+    const loaded = await Promise.all(files.map(loadImage));
+    state.logos = {};
+    loaded.forEach(item => {
+      state.logos[item.name.toLowerCase()] = item;
+      state.logos[stemOf(item.name)] = item;
+    });
+    $('logoNames').textContent = '✓ ' + loaded.length + ' 張：' + loaded.map(p=>p.name).join(', ');
+  });
+
+  $('productFiles').addEventListener('change', async e => {
+    const files = [...e.target.files].sort((a,b)=>a.name.localeCompare(b.name, 'zh-Hant', {numeric:true}));
+    state.products = await Promise.all(files.map(loadImage));
+    $('productNames').textContent = '✓ ' + state.products.length + ' 張：' + state.products.map(p=>p.name).join(', ');
+  });
+
+  $('excelFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      const wb = XLSX.read(ev.target.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, {defval:''});
+      state.rows = json.map(row => {
+        const keys = Object.keys(row);
+        const findKey = (...names) => keys.find(k => names.some(n => k.includes(n)));
+        return {
+          name: row[findKey('品名','名稱','商品','name')] || '',
+          original: row[findKey('原價','original')] || '',
+          sale: row[findKey('特價','售價','sale','price')] || '',
+          logoFile: String(row[findKey('LOGO','logo','品牌','brand')] || '').trim()
+        };
+      }).filter(r => r.name);
+      $('excelStatus').textContent = '✓ 讀到 ' + state.rows.length + ' 筆：' + state.rows.map(r=>r.name).join(', ');
+    };
+    r.readAsArrayBuffer(f);
+  });
+
+  $('downloadTemplateBtn').addEventListener('click', () => {
+    const ws = XLSX.utils.aoa_to_sheet([
+      ['品名','原價','特價','LOGO檔名'],
+      ['CIRCA 大豆蠟燭', 1800, 1590, 'HOLA.png'],
+      ['範例商品 B', 990, 790, 'HOLA.png'],
+      ['範例商品 C', 1200, 999, '其他品牌.png'],
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '商品');
+    XLSX.writeFile(wb, '商品價目表範本.xlsx');
+  });
+
+  const fmtNum = n => {
+    const num = typeof n === 'number' ? n : Number(String(n).replace(/[^\d.-]/g,''));
+    if(isNaN(num)) return String(n);
+    return num.toLocaleString('en-US');
+  };
+
+  function findLogo(filename){
+    if(!filename) return null;
+    const lower = filename.toLowerCase();
+    if(state.logos[lower]) return state.logos[lower];
+    const stem = stemOf(filename);
+    if(state.logos[stem]) return state.logos[stem];
+    return null;
+  }
+
+  // 計算「在指定 box 中以 contain 方式擺放」的實際座標
+  // 回傳 {x, y, w, h}
+  function containFit(imgW, imgH, box){
+    const ratio = Math.min(box.w / imgW, box.h / imgH);
+    const w = imgW * ratio;
+    const h = imgH * ratio;
+    return {
+      x: box.x + (box.w - w) / 2,
+      y: box.y + (box.h - h) / 2,
+      w, h
+    };
+  }
+
+  function containFitCover(imgW, imgH, box){
+    const ratio = Math.max(box.w / imgW, box.h / imgH);
+    const w = imgW * ratio;
+    const h = imgH * ratio;
+    return {
+      x: box.x + (box.w - w) / 2,
+      y: box.y + (box.h - h) / 2,
+      w, h
+    };
+  }
+
+  function drawImageContain(ctx, im, box){
+    const fit = containFit(im.width, im.height, box);
+    ctx.drawImage(im, fit.x, fit.y, fit.w, fit.h);
+  }
+
+  // ============ Canvas 預覽 ============
+  function drawPoster(canvas, row, productImg){
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0,0,W,H);
+
+    const toBox = layout => ({
+      x: layout.x * W,
+      y: layout.y * H,
+      w: layout.w * W,
+      h: layout.h * H
+    });
+
+    // 橫幅（cover-fit + 裁切）
+    const bannerBox = toBox(LAYOUT.banner);
+    if(state.banner){
+      const im = state.banner.img;
+      const fit = containFitCover(im.naturalWidth, im.naturalHeight, bannerBox);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(bannerBox.x, bannerBox.y, bannerBox.w, bannerBox.h);
+      ctx.clip();
+      ctx.drawImage(im, fit.x, fit.y, fit.w, fit.h);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#FFF4E0';
+      ctx.fillRect(bannerBox.x, bannerBox.y, bannerBox.w, bannerBox.h);
+      ctx.fillStyle = '#C84B31';
+      ctx.font = 'italic bold 24px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('（請上傳橫幅圖）', bannerBox.x + bannerBox.w/2, bannerBox.y + bannerBox.h/2);
+    }
+
+    // LOGO
+    const logoBox = toBox(LAYOUT.logo);
+    const logoImg = findLogo(row.logoFile);
+    if(logoImg){
+      drawImageContain(ctx, logoImg.img, logoBox);
+    } else if(row.logoFile){
+      ctx.fillStyle = '#C84B31';
+      ctx.font = '14px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('（找不到 LOGO：' + row.logoFile + '）', logoBox.x + logoBox.w/2, logoBox.y + logoBox.h/2);
+    }
+
+    // 商品圖
+    const productBox = toBox(LAYOUT.product);
+    if(productImg){
+      drawImageContain(ctx, productImg.img, productBox);
+    } else {
+      ctx.strokeStyle = '#DDDDDD';
+      ctx.setLineDash([8,8]);
+      ctx.strokeRect(productBox.x, productBox.y, productBox.w, productBox.h);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#999999';
+      ctx.font = '16px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('（缺商品圖）', productBox.x + productBox.w/2, productBox.y + productBox.h/2);
+    }
+
+    // 文字
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const nameBox = toBox(LAYOUT.name);
+    ctx.fillStyle = '#002060';
+    ctx.font = 'bold ' + (FONT_PRODUCT_NAME_PT * PT_TO_PX) + 'px "Microsoft JhengHei", sans-serif';
+    ctx.fillText(row.name || '', nameBox.x + nameBox.w/2, nameBox.y + nameBox.h/2);
+
+    const origBox = toBox(LAYOUT.original);
+    ctx.fillStyle = '#000000';
+    ctx.font = 'bold ' + (FONT_ORIGINAL_PT * PT_TO_PX) + 'px "Microsoft JhengHei", sans-serif';
+    ctx.fillText('原價 ' + fmtNum(row.original) + ' 元', origBox.x + origBox.w/2, origBox.y + origBox.h/2);
+
+    const saleBox = toBox(LAYOUT.sale);
+    ctx.fillStyle = '#D11F2F';
+    ctx.font = 'bold ' + (FONT_SALE_PT * PT_TO_PX) + 'px "Microsoft JhengHei", sans-serif';
+    ctx.fillText('特價 ' + fmtNum(row.sale) + ' 元', saleBox.x + saleBox.w/2, saleBox.y + saleBox.h/2);
+
+    // 頁尾
+    const footerBox = toBox(LAYOUT.footer);
+    if(state.footer){
+      drawImageContain(ctx, state.footer.img, footerBox);
+    }
+  }
+
+  let generatedRows = [];
+
+  $('generateBtn').addEventListener('click', () => {
+    const gallery = $('gallery');
+    gallery.innerHTML = '';
+    generatedRows = [];
+
+    if(state.rows.length === 0){
+      $('status').textContent = '請先上傳 Excel 價目表';
+      $('status').className = 'error';
+      return;
+    }
+
+    const missing = state.rows
+      .filter(r => r.logoFile && !findLogo(r.logoFile))
+      .map(r => r.logoFile);
+    const uniqueMissing = [...new Set(missing)];
+
+    state.rows.forEach((row, idx) => {
+      const productImg = state.products[idx] || null;
+      const card = document.createElement('div');
+      card.className = 'poster-card';
+
+      const canvas = document.createElement('canvas');
+      drawPoster(canvas, row, productImg);
+      generatedRows.push({row, productImg, canvas});
+
+      const label = document.createElement('div');
+      label.className = 'poster-name';
+      label.textContent = row.name;
+
+      const dl = document.createElement('button');
+      dl.textContent = '下載這張 PNG';
+      dl.style.fontSize = '12px';
+      dl.addEventListener('click', () => {
+        canvas.toBlob(blob => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = (row.name || 'poster') + '.png';
+          a.click();
+        });
+      });
+
+      card.appendChild(canvas);
+      card.appendChild(label);
+      card.appendChild(dl);
+      gallery.appendChild(card);
+    });
+
+    let msg = '✓ 已產生 ' + state.rows.length + ' 張海報';
+    if(uniqueMissing.length > 0){
+      msg += '；⚠ 找不到 LOGO：' + uniqueMissing.join(', ');
+    }
+    $('status').textContent = msg;
+    $('status').className = uniqueMissing.length > 0 ? '' : 'success';
+    $('downloadAllBtn').disabled = false;
+  });
+
+  function triggerDownload(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  // ============ 建立可編輯 PPT，圖片自己算 contain 比例 ============
+  // 用 canvas 把橫幅預先 cover-crop 成版面比例，再丟進 PPT，避免 sizing 渲染差異
+  function cropToCanvas(srcImg, targetW, targetH){
+    const c = document.createElement('canvas');
+    c.width = targetW;
+    c.height = targetH;
+    const ctx = c.getContext('2d');
+    const fit = containFitCover(srcImg.naturalWidth, srcImg.naturalHeight, {x:0, y:0, w:targetW, h:targetH});
+    ctx.drawImage(srcImg, fit.x, fit.y, fit.w, fit.h);
+    return c.toDataURL('image/png');
+  }
+
+  function buildPptx(){
+    const pptx = new PptxGenJS();
+    pptx.defineLayout({ name:'POSTER', width: SLIDE_W_IN, height: SLIDE_H_IN });
+    pptx.layout = 'POSTER';
+
+    const toIn = layout => ({
+      x: layout.x * SLIDE_W_IN,
+      y: layout.y * SLIDE_H_IN,
+      w: layout.w * SLIDE_W_IN,
+      h: layout.h * SLIDE_H_IN
+    });
+
+    // 預先準備好橫幅與頁尾的「裁好比例」版本（這兩個是整批共用，只算一次）
+    let bannerData = null;
+    if(state.banner){
+      const box = toIn(LAYOUT.banner);
+      // 用裁切方式：填滿橫幅區，比例正確
+      bannerData = cropToCanvas(state.banner.img, Math.round(box.w * 150), Math.round(box.h * 150));
+    }
+
+    for(const {row, productImg} of generatedRows){
+      const slide = pptx.addSlide();
+      slide.background = { color: 'FFFFFF' };
+
+      // 橫幅（已預先裁好比例，直接填入整個 box）
+      if(bannerData){
+        const box = toIn(LAYOUT.banner);
+        slide.addImage({
+          data: bannerData,
+          x: box.x, y: box.y, w: box.w, h: box.h
+        });
+      }
+
+      // LOGO（contain：自己算實際尺寸）
+      const logoImg = findLogo(row.logoFile);
+      if(logoImg){
+        const box = toIn(LAYOUT.logo);
+        const fit = containFit(logoImg.width, logoImg.height, box);
+        slide.addImage({
+          data: logoImg.dataUrl,
+          x: fit.x, y: fit.y, w: fit.w, h: fit.h
+        });
+      }
+
+      // 商品圖（contain：自己算實際尺寸）
+      if(productImg){
+        const box = toIn(LAYOUT.product);
+        const fit = containFit(productImg.width, productImg.height, box);
+        slide.addImage({
+          data: productImg.dataUrl,
+          x: fit.x, y: fit.y, w: fit.w, h: fit.h
+        });
+      }
+
+      // 品名
+      {
+        const box = toIn(LAYOUT.name);
+        slide.addText(row.name || '', {
+          x: box.x, y: box.y, w: box.w, h: box.h,
+          fontFace: '微軟正黑體',
+          fontSize: FONT_PRODUCT_NAME_PT,
+          color: '002060',
+          bold: true,
+          align: 'center',
+          valign: 'middle'
+        });
+      }
+
+      // 原價
+      {
+        const box = toIn(LAYOUT.original);
+        slide.addText('原價 ' + fmtNum(row.original) + ' 元', {
+          x: box.x, y: box.y, w: box.w, h: box.h,
+          fontFace: '微軟正黑體',
+          fontSize: FONT_ORIGINAL_PT,
+          color: '000000',
+          bold: true,
+          align: 'center',
+          valign: 'middle'
+        });
+      }
+
+      // 特價
+      {
+        const box = toIn(LAYOUT.sale);
+        slide.addText('特價 ' + fmtNum(row.sale) + ' 元', {
+          x: box.x, y: box.y, w: box.w, h: box.h,
+          fontFace: '微軟正黑體',
+          fontSize: FONT_SALE_PT,
+          color: 'D11F2F',
+          bold: true,
+          align: 'center',
+          valign: 'middle'
+        });
+      }
+
+      // 頁尾（contain：自己算實際尺寸）
+      if(state.footer){
+        const box = toIn(LAYOUT.footer);
+        const fit = containFit(state.footer.width, state.footer.height, box);
+        slide.addImage({
+          data: state.footer.dataUrl,
+          x: fit.x, y: fit.y, w: fit.w, h: fit.h
+        });
+      }
+    }
+    return pptx;
+  }
+
+  $('downloadAllBtn').addEventListener('click', async () => {
+    if(generatedRows.length === 0) return;
+    const fmt = document.querySelector('input[name="outFmt"]:checked').value;
+
+    if(fmt === 'png'){
+      try {
+        $('status').textContent = '正在打包 PNG...';
+        $('status').className = '';
+        const zip = new JSZip();
+        for(const {canvas, row} of generatedRows){
+          const blob = await new Promise(r => canvas.toBlob(r));
+          const buf = await blob.arrayBuffer();
+          zip.file((row.name || 'poster') + '.png', buf);
+        }
+        const zipBlob = await zip.generateAsync({type:'blob'});
+        triggerDownload(zipBlob, '海報全部.zip');
+        $('status').textContent = '✓ ZIP 已下載';
+        $('status').className = 'success';
+      } catch(err) {
+        $('status').textContent = '✗ PNG 下載失敗：' + (err.message || err);
+        $('status').className = 'error';
+        console.error(err);
+      }
+    } else {
+      try {
+        $('status').textContent = '正在產生可編輯 PPT...';
+        $('status').className = '';
+
+        if(typeof PptxGenJS === 'undefined'){
+          throw new Error('PPT 套件未載入，請檢查網路');
+        }
+
+        const pptx = buildPptx();
+        const blob = await pptx.write({ outputType: 'blob' });
+        triggerDownload(blob, '海報全部.pptx');
+        $('status').textContent = '✓ PPT 已下載（每個元件都可編輯）';
+        $('status').className = 'success';
+      } catch(err) {
+        $('status').textContent = '✗ PPT 下載失敗：' + (err.message || err);
+        $('status').className = 'error';
+        console.error('PPT 產生失敗：', err);
+      }
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
